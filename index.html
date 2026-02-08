@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickleball This Sunday?</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: url('https://plus.unsplash.com/premium_photo-1709932754800-051606368c90?q=80&w=2462&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D') center/cover no-repeat fixed;
+      color: #fff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 0;
+    }
+
+    body > *:not(#confetti-canvas) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .emoji-top {
+      font-size: 5rem;
+      margin-bottom: 1rem;
+      animation: bounce 1.5s ease infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-18px); }
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      margin-bottom: 0.4rem;
+      text-align: center;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.7);
+    }
+
+    .subtitle {
+      font-size: 1.25rem;
+      opacity: 0.9;
+      margin-bottom: 2.5rem;
+      text-align: center;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 2rem;
+      position: relative;
+    }
+
+    .btn {
+      padding: 1rem 3rem;
+      font-size: 1.35rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-yes {
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      color: #0f2027;
+      box-shadow: 0 4px 20px rgba(67, 233, 123, 0.45);
+    }
+
+    .btn-yes:hover {
+      transform: scale(1.07);
+      box-shadow: 0 6px 28px rgba(67, 233, 123, 0.6);
+    }
+
+    .btn-no {
+      background: linear-gradient(135deg, #f5576c, #ff6a88);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(245, 87, 108, 0.45);
+      position: absolute;
+      /* starts to the right of the Yes button area */
+      left: calc(100% + 2rem);
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+    }
+
+    /* ---- Confetti Canvas ---- */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* ---- Success overlay ---- */
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 32, 39, 0.88);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+
+    .success-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .success-overlay .big-emoji {
+      font-size: 6rem;
+      animation: popIn 0.5s ease;
+    }
+
+    .success-overlay h2 {
+      font-size: 2.4rem;
+      margin-top: 1rem;
+      animation: popIn 0.5s ease 0.15s both;
+    }
+
+    .success-overlay p {
+      font-size: 1.2rem;
+      opacity: 0.8;
+      margin-top: 0.5rem;
+      animation: popIn 0.5s ease 0.3s both;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      80% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <h1>Pickleball This Sunday?</h1>
+  <p class="subtitle">Are you down to play this weekend?</p>
+
+  <div class="buttons" id="buttons-container">
+    <button class="btn btn-yes" id="btn-yes">Yes, I'm in!</button>
+    <button class="btn btn-no" id="btn-no">No</button>
+  </div>
+
+  <div class="success-overlay" id="success-overlay">
+    <div>
+      <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExMGkzNGRqMnRhYjR2OGVrZnNrbXhzbjBwZWU0OGtvc3JseHBzNGlqayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/tlawNnswcTAmGjKRHQ/giphy.gif" alt="yes"/>
+    </div>
+  </div>
+
+  <script>
+    // ───── Dodge logic for the No button ─────
+    const btnNo = document.getElementById('btn-no');
+    const btnYes = document.getElementById('btn-yes');
+    const container = document.getElementById('buttons-container');
+
+    const DODGE_RADIUS = 120; // px – how close the cursor can get before dodge
+    const DODGE_DISTANCE = 180; // px – how far the button jumps
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function dodge(e) {
+      const rect = btnNo.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      const btnCenterY = rect.top + rect.height / 2;
+
+      const dx = btnCenterX - e.clientX;
+      const dy = btnCenterY - e.clientY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < DODGE_RADIUS) {
+        // Compute escape direction (away from cursor)
+        const angle = Math.atan2(dy, dx);
+        // Add some randomness so it feels playful
+        const jitter = (Math.random() - 0.5) * 1.2;
+        const newAngle = angle + jitter;
+
+        let newX = btnCenterX + Math.cos(newAngle) * DODGE_DISTANCE;
+        let newY = btnCenterY + Math.sin(newAngle) * DODGE_DISTANCE;
+
+        // Keep within viewport
+        const pad = 20;
+        newX = clamp(newX, pad + rect.width / 2, window.innerWidth - pad - rect.width / 2);
+        newY = clamp(newY, pad + rect.height / 2, window.innerHeight - pad - rect.height / 2);
+
+        btnNo.style.position = 'fixed';
+        btnNo.style.left = newX - rect.width / 2 + 'px';
+        btnNo.style.top = newY - rect.height / 2 + 'px';
+        btnNo.style.transform = 'none';
+        btnNo.style.transition = 'left 0.18s ease, top 0.18s ease';
+      }
+    }
+
+    document.addEventListener('mousemove', dodge);
+
+    // Also handle touch devices
+    document.addEventListener('touchmove', (e) => {
+      const touch = e.touches[0];
+      dodge({ clientX: touch.clientX, clientY: touch.clientY });
+    });
+
+    // ───── Confetti Animation (pure canvas, no libs) ─────
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let confettiPieces = [];
+    let animating = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const COLORS = ['#43e97b', '#38f9d7', '#f5576c', '#ff6a88', '#ffd700',
+                     '#ff6ec7', '#7b68ee', '#00e5ff', '#ff9100', '#fff'];
+
+    function randomRange(a, b) { return a + Math.random() * (b - a); }
+
+    function createConfetti(count) {
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: randomRange(0, canvas.width),
+          y: randomRange(-canvas.height, -10),
+          w: randomRange(6, 12),
+          h: randomRange(4, 8),
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          rotation: randomRange(0, 360),
+          rotSpeed: randomRange(-6, 6),
+          vx: randomRange(-2, 2),
+          vy: randomRange(2, 7),
+          gravity: randomRange(0.02, 0.06),
+          opacity: 1,
+          decay: randomRange(0.003, 0.008),
+        });
+      }
+    }
+
+    function drawConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confettiPieces.forEach((p) => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = p.opacity;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+    }
+
+    function updateConfetti() {
+      confettiPieces.forEach((p) => {
+        p.x += p.vx;
+        p.vy += p.gravity;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        p.opacity -= p.decay;
+      });
+      confettiPieces = confettiPieces.filter((p) => p.opacity > 0 && p.y < canvas.height + 50);
+    }
+
+    function animateConfetti() {
+      if (!animating && confettiPieces.length === 0) return;
+      drawConfetti();
+      updateConfetti();
+      requestAnimationFrame(animateConfetti);
+    }
+
+    function launchConfetti() {
+      animating = true;
+      // Multiple bursts
+      createConfetti(200);
+      setTimeout(() => createConfetti(150), 400);
+      setTimeout(() => createConfetti(100), 900);
+      setTimeout(() => { animating = false; }, 5000);
+      animateConfetti();
+    }
+
+    // ───── Yes button click ─────
+    btnYes.addEventListener('click', () => {
+      launchConfetti();
+      setTimeout(() => {
+        document.getElementById('success-overlay').classList.add('show');
+      }, 300);
+    });
+
+    // Safety: prevent No click (in case someone tabs/keyboards to it)
+    btnNo.addEventListener('click', (e) => {
+      e.preventDefault();
+      dodge({ clientX: e.clientX, clientY: e.clientY - DODGE_RADIUS + 10 });
+    });
+  </script>
+</body>
+</html>
