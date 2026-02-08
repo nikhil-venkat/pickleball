@@ -193,6 +193,35 @@
       return Math.max(min, Math.min(max, val));
     }
 
+    // Core dodge movement: moves button away from (cursorX, cursorY)
+    function dodgeTo(btnCenterX, btnCenterY, cursorX, cursorY) {
+      const rect = btnNo.getBoundingClientRect();
+      const dx = btnCenterX - cursorX;
+      const dy = btnCenterY - cursorY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Pick escape angle; if cursor is dead-center, use a random direction
+      const angle = dist < 1 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx);
+      const jitter = (Math.random() - 0.5) * 1.2;
+      const newAngle = angle + jitter;
+
+      const dodgeDist = Math.min(DODGE_DISTANCE, Math.min(window.innerWidth, window.innerHeight) * 0.35);
+
+      let newX = btnCenterX + Math.cos(newAngle) * dodgeDist;
+      let newY = btnCenterY + Math.sin(newAngle) * dodgeDist;
+
+      // Keep within viewport
+      const pad = 10;
+      newX = clamp(newX, pad + rect.width / 2, window.innerWidth - pad - rect.width / 2);
+      newY = clamp(newY, pad + rect.height / 2, window.innerHeight - pad - rect.height / 2);
+
+      btnNo.style.position = 'fixed';
+      btnNo.style.left = newX - rect.width / 2 + 'px';
+      btnNo.style.top = newY - rect.height / 2 + 'px';
+      btnNo.style.transform = 'none';
+      btnNo.style.transition = 'left 0.18s ease, top 0.18s ease';
+    }
+
     function dodge(e) {
       const rect = btnNo.getBoundingClientRect();
       const btnCenterX = rect.left + rect.width / 2;
@@ -203,35 +232,28 @@
       const dist = Math.sqrt(dx * dx + dy * dy);
 
       if (dist < DODGE_RADIUS) {
-        // Compute escape direction (away from cursor)
-        const angle = Math.atan2(dy, dx);
-        // Add some randomness so it feels playful
-        const jitter = (Math.random() - 0.5) * 1.2;
-        const newAngle = angle + jitter;
-
-        let newX = btnCenterX + Math.cos(newAngle) * DODGE_DISTANCE;
-        let newY = btnCenterY + Math.sin(newAngle) * DODGE_DISTANCE;
-
-        // Keep within viewport
-        const pad = 20;
-        newX = clamp(newX, pad + rect.width / 2, window.innerWidth - pad - rect.width / 2);
-        newY = clamp(newY, pad + rect.height / 2, window.innerHeight - pad - rect.height / 2);
-
-        btnNo.style.position = 'fixed';
-        btnNo.style.left = newX - rect.width / 2 + 'px';
-        btnNo.style.top = newY - rect.height / 2 + 'px';
-        btnNo.style.transform = 'none';
-        btnNo.style.transition = 'left 0.18s ease, top 0.18s ease';
+        dodgeTo(btnCenterX, btnCenterY, e.clientX, e.clientY);
       }
     }
 
     document.addEventListener('mousemove', dodge);
 
-    // Also handle touch devices
+    // ─── Mobile-friendly: dodge on tap attempts ───
+    btnNo.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      // Force dodge by sending the touch point as cursor position
+      const rect = btnNo.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      const btnCenterY = rect.top + rect.height / 2;
+      dodgeTo(btnCenterX, btnCenterY, touch.clientX, touch.clientY);
+    });
+
+    // Also dodge when finger drags near the button
     document.addEventListener('touchmove', (e) => {
       const touch = e.touches[0];
       dodge({ clientX: touch.clientX, clientY: touch.clientY });
-    });
+    }, { passive: true });
 
     // ───── Confetti Animation (pure canvas, no libs) ─────
     const canvas = document.getElementById('confetti-canvas');
@@ -322,7 +344,10 @@
     // Safety: prevent No click (in case someone tabs/keyboards to it)
     btnNo.addEventListener('click', (e) => {
       e.preventDefault();
-      dodge({ clientX: e.clientX, clientY: e.clientY - DODGE_RADIUS + 10 });
+      const rect = btnNo.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      const btnCenterY = rect.top + rect.height / 2;
+      dodgeTo(btnCenterX, btnCenterY, e.clientX, e.clientY);
     });
   </script>
 </body>
